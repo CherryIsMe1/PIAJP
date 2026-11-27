@@ -1,5 +1,4 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // Elementy filtrów i listy gier
     const btnFetch = document.getElementById('btn-fetch');
     const filterAvailable = document.getElementById('filter-available');
     const filterGenre = document.getElementById('filter-genre');
@@ -18,12 +17,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const summaryCount = document.getElementById('summary-count');
     const gamesContainer = document.getElementById('games-container');
 
-    // Elementy formularza dodawania gry (Lab 6)
+    //POST: elementy formularza i pobieranie tokenu CSRF
     const itemForm = document.getElementById('item-form');
     const formMessage = document.getElementById('form-message');
     const btnSubmit = document.getElementById('btn-submit');
 
-    // Pomocnik do pobierania cookie CSRF w razie potrzeby
     function getCsrfToken() {
         const tokenInput = itemForm ? itemForm.querySelector('[name=csrfmiddlewaretoken]') : null;
         if (tokenInput && tokenInput.value) {
@@ -53,7 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
         formMessage.classList.remove('msg-success', 'msg-error');
     }
 
-    // Obsługa dodawania nowej gry (Lab 6 - Zadanie 4 i 5)
+    // Lab 6 - POST: wysłanie formularza jako JSON przez fetch() bez przeładowania strony
     if (itemForm) {
         itemForm.addEventListener('submit', async (event) => {
             event.preventDefault();
@@ -62,7 +60,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const formData = new FormData(itemForm);
             const data = Object.fromEntries(formData.entries());
 
-            // Obsługa pól typu checkbox
             const availableInput = document.getElementById('form-available');
             const decksupInput = document.getElementById('form-decksup');
             data.available = availableInput ? availableInput.checked : true;
@@ -88,11 +85,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     throw new Error(result.error || 'Nie udało się dodać rekordu.');
                 }
 
-                // Sukces: wyświetlenie komunikatu, wyczyszczenie formularza, odświeżenie listy
                 showFormMessage(result.message || `Gra "${result.title}" została pomyślnie dodana!`, true);
                 itemForm.reset();
 
-                // Przywrócenie domyślnych wartości po reset
                 const yearField = document.getElementById('form-year');
                 const ratingField = document.getElementById('form-rating');
                 const priceField = document.getElementById('form-price');
@@ -101,7 +96,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (priceField) priceField.value = '149.99';
                 if (availableInput) availableInput.checked = true;
 
-                // Natychmiastowe odświeżenie listy gier w tle bez przeładowania strony
                 await loadGames();
 
             } catch (err) {
@@ -113,7 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Budowanie adresu URL z parametrami zapytania ORM
+    // Lab 4/5 - GET: składanie adresu z filtrami i pobieranie listy gier
     function buildApiUrl() {
         const params = new URLSearchParams();
 
@@ -159,7 +153,6 @@ document.addEventListener('DOMContentLoaded', () => {
         filterSearch.addEventListener('input', updatePreview);
     }
 
-    // Asynchroniczne pobieranie i wyświetlanie gier
     async function loadGames() {
         const url = buildApiUrl();
         updatePreview();

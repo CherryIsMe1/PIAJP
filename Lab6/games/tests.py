@@ -31,6 +31,7 @@ class GameCatalogTests(TestCase):
             platform=Game.Platform.PC,
         )
 
+    # Lab 4/5 - testy modelu i GET API
     def test_model_str(self):
         self.assertEqual(str(self.game1), "Wiedźmin 3 (2015, PC)")
 
@@ -64,10 +65,8 @@ class GameCatalogTests(TestCase):
         self.assertEqual(len(data['items']), 1)
         self.assertEqual(data['items'][0]['title'], "Wiedźmin 3")
 
-    # --- Testy Laboratorium 6 (Dodawanie danych przez API i fetch) ---
-
+    # Lab 6 - testy POST API (zapis, walidacja, CSRF, blokada GET, duplikaty)
     def test_api_add_game_success(self):
-        """Przypadek 1: Poprawne dane - rekord zostaje zapisany (status 201)."""
         payload = {
             "title": "Cyberpunk 2077",
             "genre": "RPG",
@@ -91,7 +90,6 @@ class GameCatalogTests(TestCase):
         self.assertTrue(data["ok"])
         self.assertEqual(data["title"], "Cyberpunk 2077")
 
-        # Sprawdzenie czy rekord fizycznie istnieje w bazie przez ORM
         game = Game.objects.get(title="Cyberpunk 2077")
         self.assertEqual(game.genre, "RPG")
         self.assertEqual(game.release_year, 2020)
@@ -99,7 +97,6 @@ class GameCatalogTests(TestCase):
         self.assertTrue(game.decksup)
 
     def test_api_add_game_missing_required_field(self):
-        """Przypadek 2: Brak wymaganego pola (tytułu) - backend zwraca błąd walidacji 400."""
         payload = {
             "genre": "Akcja",
             "release_year": 2023,
@@ -116,7 +113,6 @@ class GameCatalogTests(TestCase):
         self.assertIn("Tytuł", data["error"])
 
     def test_api_add_game_invalid_json(self):
-        """Przypadek 3a: Niepoprawny format JSON - status 400."""
         response = self.client.post(
             reverse('api_gry_dodaj'),
             data="to nie jest json",
@@ -128,12 +124,11 @@ class GameCatalogTests(TestCase):
         self.assertIn("JSON", data["error"])
 
     def test_api_add_game_invalid_rating_range(self):
-        """Przypadek 3b: Błędne dane (ocena poza zakresem 1-10) - status 400."""
         payload = {
             "title": "Błędna Gra",
             "genre": "Symulator",
             "release_year": 2022,
-            "rating": 99,  # Niedozwolone, max to 10
+            "rating": 99,
         }
         response = self.client.post(
             reverse('api_gry_dodaj'),
@@ -146,7 +141,6 @@ class GameCatalogTests(TestCase):
         self.assertIn("Ocena", data["error"])
 
     def test_api_add_game_csrf_protection(self):
-        """Przypadek 4: Brak tokenu CSRF przy włączonej ochronie - Django odrzuca żądanie kodem 403."""
         csrf_client = Client(enforce_csrf_checks=True)
         payload = {
             "title": "Bez CSRF",
@@ -159,18 +153,15 @@ class GameCatalogTests(TestCase):
             data=json.dumps(payload),
             content_type="application/json",
         )
-        # Odrzucenie przez CsrfViewMiddleware
         self.assertEqual(response.status_code, 403)
 
     def test_api_add_game_method_not_allowed_for_get(self):
-        """Wymuszenie metody POST (@require_POST) - GET zwraca 405."""
         response = self.client.get(reverse('api_gry_dodaj'))
         self.assertEqual(response.status_code, 405)
 
     def test_api_add_game_unique_constraint(self):
-        """Unikalność pary (tytuł, platforma) zdefiniowana w Meta modelu Game."""
         payload = {
-            "title": "Wiedźmin 3",  # Już istnieje w setUp na PC
+            "title": "Wiedźmin 3",
             "platform": "PC",
             "genre": "RPG",
             "release_year": 2015,

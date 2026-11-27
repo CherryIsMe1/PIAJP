@@ -170,6 +170,7 @@ def api_stats(request):
     })
 
 
+# Lab 6 - POST: odbiera JSON z formularza, sprawdza dane i zapisuje grę do bazy
 @require_POST
 def api_game_add(request):
     try:
