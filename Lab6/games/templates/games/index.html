@@ -1,0 +1,228 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gry</title>
+    <link rel="stylesheet" href="{% static 'games/css/style.css' %}">
+</head>
+<body>
+    <header class="navbar">
+        <div class="container navbar-content">
+            <span class="logo">Gry</span>
+            <nav class="nav-links">
+                <a href="/admin/" target="_blank">Admin</a>
+                <a href="/api/gry/" target="_blank">API: Wszystkie</a>
+                <a href="/api/gry/dodaj/" target="_blank">API: Dodaj (POST)</a>
+                <a href="/api/gry/?sort=-price" target="_blank">ORM: Sortowanie</a>
+                <a href="/api/gry/?decksup=true" target="_blank">ORM: Filtr SteamOS</a>
+                <a href="/api/gry/?limit=3" target="_blank">ORM: Limit 3</a>
+                <a href="/api/statystyki/" target="_blank">Statystyki API</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container main-wrapper">
+        <section class="info-section">
+            <h1>Katalog gier</h1>
+            <p class="subtitle">Lab 6 - dodawanie danych przez API i fetch()</p>
+        </section>
+
+        <!-- Formularz dodawania nowej gry (Lab 6) -->
+        <section class="panel form-panel">
+            <h2>Dodaj nową grę do katalogu</h2>
+            <form id="item-form">
+                {% csrf_token %}
+                <div class="form-row">
+                    <div class="form-field">
+                        <label for="form-title">Tytuł gry: *</label>
+                        <input type="text" id="form-title" name="title" required maxlength="150" placeholder="np. Cyberpunk 2077">
+                    </div>
+                    <div class="form-field">
+                        <label for="form-genre">Gatunek: *</label>
+                        <input type="text" id="form-genre" name="genre" required maxlength="50" placeholder="np. RPG, Akcja">
+                    </div>
+                    <div class="form-field">
+                        <label for="form-platform">Platforma:</label>
+                        <select id="form-platform" name="platform">
+                            {% for value, label in platforms %}
+                                <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label for="form-status">Status kolekcji:</label>
+                        <select id="form-status" name="status">
+                            {% for value, label in statuses %}
+                                <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-field">
+                        <label for="form-year">Rok premiery: *</label>
+                        <input type="number" id="form-year" name="release_year" required min="1950" max="2100" value="2024">
+                    </div>
+                    <div class="form-field">
+                        <label for="form-rating">Ocena (1-10): *</label>
+                        <input type="number" id="form-rating" name="rating" required min="1" max="10" value="8">
+                    </div>
+                    <div class="form-field">
+                        <label for="form-price">Cena (zł):</label>
+                        <input type="number" id="form-price" name="price" step="0.01" min="0" max="9999.99" value="149.99">
+                    </div>
+                    <div class="form-field">
+                        <label for="form-developer">Studio / Wydawca:</label>
+                        <input type="text" id="form-developer" name="developer" maxlength="100" placeholder="np. CD Projekt Red">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-field full-width">
+                        <label for="form-description">Opis gry:</label>
+                        <textarea id="form-description" name="description" rows="2" placeholder="Krótki opis fabuły i rozgrywki..."></textarea>
+                    </div>
+                </div>
+
+                <div class="form-row form-checkboxes">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="form-available" name="available" checked>
+                        Dostępna w kolekcji
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="form-decksup" name="decksup">
+                        Wsparcie SteamOS / Steam Deck
+                    </label>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" id="btn-submit" class="btn btn-success">Dodaj grę</button>
+                </div>
+            </form>
+
+            <p id="form-message" role="status" class="form-message hidden"></p>
+        </section>
+
+        <!-- Filtry i przeglądanie (Lab 4 & 5) -->
+        <section class="panel filters-panel">
+            <h2>Filtry katalogu</h2>
+            <form id="filter-form" onsubmit="return false;">
+                <div class="form-row">
+                    <div class="form-field">
+                        <label for="filter-available">Stan:</label>
+                        <select id="filter-available">
+                            <option value="">Wszystko</option>
+                            <option value="true">Dostępne</option>
+                            <option value="false">Niedostępne</option>
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="filter-genre">Gatunek:</label>
+                        <select id="filter-genre">
+                            <option value="">Wszystkie</option>
+                            {% for g in genres %}
+                                <option value="{{ g }}">{{ g }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="filter-status">Status:</label>
+                        <select id="filter-status">
+                            <option value="">Wszystkie</option>
+                            {% for value, label in statuses %}
+                                <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="filter-platform">Platforma:</label>
+                        <select id="filter-platform">
+                            <option value="">Wszystkie</option>
+                            {% for value, label in platforms %}
+                                <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="filter-decksup">SteamOS:</label>
+                        <select id="filter-decksup">
+                            <option value="">Wszystkie</option>
+                            <option value="true">Tylko ze wsparciem</option>
+                            <option value="false">Bez wsparcia</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-field">
+                        <label for="filter-search">Szukaj:</label>
+                        <input type="text" id="filter-search" placeholder="np. Wiedźmin...">
+                    </div>
+
+                    <div class="form-field">
+                        <label for="filter-sort">Sortowanie:</label>
+                        <select id="filter-sort">
+                            <option value="-release_year">Rok premiery (malejąco)</option>
+                            <option value="release_year">Rok premiery (rosnąco)</option>
+                            <option value="-rating">Ocena (malejąco)</option>
+                            <option value="rating">Ocena (rosnąco)</option>
+                            <option value="price">Cena (rosnąco)</option>
+                            <option value="-price">Cena (malejąco)</option>
+                            <option value="-decksup">SteamOS (najpierw ze wsparciem)</option>
+                            <option value="title">Tytuł (A-Z)</option>
+                            <option value="-title">Tytuł (Z-A)</option>
+                            <option value="-added_date">Data dodania (najnowsze)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-field submit-field">
+                        <button type="button" id="btn-fetch" class="btn btn-primary">Filtruj</button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="query-info">
+                URL: <code id="api-url-preview">/api/gry/</code>
+            </div>
+        </section>
+
+        <section class="alerts-area">
+            <div id="loading-spinner" class="alert alert-info hidden">
+                Ładowanie...
+            </div>
+
+            <div id="error-box" class="alert alert-danger hidden">
+                Błąd: <span id="error-details"></span>
+            </div>
+
+            <div id="empty-box" class="alert alert-warning hidden">
+                Brak wyników.
+            </div>
+
+            <div id="summary-bar" class="summary-text hidden">
+                <span id="summary-count"></span>
+            </div>
+        </section>
+
+        <section class="results-area">
+            <div id="games-container" class="games-list">
+            </div>
+        </section>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <p>Laboratorium 6</p>
+        </div>
+    </footer>
+
+    <script src="{% static 'games/js/app.js' %}"></script>
+</body>
+</html>

@@ -7,6 +7,7 @@ Każdy projekt Django ma wydzieloną konfigurację projektu oraz osobne aplikacj
 - **Lab3** - Aplikacja Tasks / Zadania (Django), aplikacje: `frontend_demo`, `tasks`
 - **Lab4** - Aplikacja - baza danych do gier, aplikacja: `games`
 - **Lab5** - Rozbudowa modelu, migracje i operacje ORM, aplikacja: `games`
+- **Lab6** - Dodawanie danych przez API i fetch(), aplikacja: `games`
 
 Struktura każdego projektu:
 
